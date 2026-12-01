@@ -1,0 +1,98 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: corpaliv-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: corpaliv_vinculacion
+      MYSQL_USER: ${DB_USERNAME:-corpaliv}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      TZ: America/Santiago
+    ports:
+      - "3306:3306"
+    volumes:
+      - corpaliv_mysql_data:/var/lib/mysql
+      - ./docker/mysql/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - corpaliv-network
+
+  ms-vinculacion:
+    build:
+      context: ./ms-vinculacion
+    container_name: corpaliv-ms-vinculacion
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-corpaliv}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      SHOW_SQL: ${SHOW_SQL:-false}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - corpaliv-network
+
+  ms-contenidos:
+    build:
+      context: ./ms-contenidos
+    container_name: corpaliv-ms-contenidos
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-corpaliv}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      SHOW_SQL: ${SHOW_SQL:-false}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - corpaliv-network
+
+  ms-admin:
+    build:
+      context: ./ms-admin
+    container_name: corpaliv-ms-admin
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-corpaliv}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      SHOW_SQL: ${SHOW_SQL:-false}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - corpaliv-network
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: corpaliv-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - ms-vinculacion
+      - ms-contenidos
+      - ms-admin
+    networks:
+      - corpaliv-network
+
+volumes:
+  corpaliv_mysql_data:
+
+networks:
+  corpaliv-network:
+    driver: bridge

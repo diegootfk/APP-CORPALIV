@@ -1,0 +1,46 @@
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+
+            # Microservicio de vinculacion
+            - id: ms-vinculacion
+              uri: http://ms-vinculacion:8081
+              predicates:
+                - Path=/api/solicitudes/**
+
+            # Microservicio de contenidos
+            - id: ms-programas
+              uri: http://ms-contenidos:8082
+              predicates:
+                - Path=/api/programas/**
+
+            - id: ms-historias-impacto
+              uri: http://ms-contenidos:8082
+              predicates:
+                - Path=/api/historias-impacto/**
+
+            - id: ms-indicadores
+              uri: http://ms-contenidos:8082
+              predicates:
+                - Path=/api/indicadores/**
+
+            # Microservicio administrativo
+            - id: ms-usuarios
+              uri: http://ms-admin:8083
+              predicates:
+                - Path=/api/usuarios/**
+
+            - id: ms-auth
+              uri: http://ms-admin:8083
+              predicates:
+                - Path=/api/auth/**

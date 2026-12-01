@@ -1,0 +1,24 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ms-admin
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://mysql:3306/corpaliv_admin?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+jwt:
+  secret: ${JWT_SECRET:CORPALIV-CLAVE-SECRETA-2026-MUY-LARGA-Y-SEGURA}
+  expiration: ${JWT_EXPIRATION:86400000}
